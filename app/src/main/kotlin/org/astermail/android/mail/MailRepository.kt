@@ -9046,6 +9046,16 @@ class MailRepository @Inject constructor(
         post_quantum_consent: Map<String, String> = emptyMap(),
         attach_public_key: Boolean = false,
     ): Result<SimpleSendResponse> {
+        // Aster fork: IMAP accounts send over SMTP and keep a copy in Sent.
+        org.astermail.android.fork.imap_send_email(
+            context = context,
+            to = to,
+            cc = cc,
+            bcc = bcc,
+            subject = subject,
+            body_html = body_html,
+            attachments = attachments,
+        )?.let { return it }
         suspend fun attempt(): Result<SimpleSendResponse> {
             val used_acknowledgments = java.util.Collections.synchronizedList(mutableListOf<ExternalKeyAcknowledgmentUse>())
             return with_granted_post_quantum_consent(allow_non_post_quantum, post_quantum_consent) {
