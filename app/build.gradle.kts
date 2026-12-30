@@ -124,6 +124,8 @@ android {
         resources.excludes += "META-INF/versions/**/OSGI-INF/MANIFEST.MF"
         resources.excludes += "/META-INF/LICENSE.md"
         resources.excludes += "/META-INF/LICENSE-notice.md"
+        // android-mail ships NOTICE.md in several jars; META-INF must not collide.
+        resources.excludes += "/META-INF/NOTICE.md"
     }
 
     testOptions {
