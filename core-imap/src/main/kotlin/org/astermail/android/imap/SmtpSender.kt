@@ -134,16 +134,18 @@ class SmtpSender(
 
     /** APPEND to the configured Sent folder, best effort. */
     private fun append_to_sent(message: MimeMessage) {
+        val proto = if (account.imap_tls == TlsMode.none) "imap" else "imaps"
         val props = Properties().apply {
-            setProperty("mail.store.protocol", "imaps")
-            setProperty("mail.imaps.host", account.imap_host)
-            setProperty("mail.imaps.port", account.imap_port.toString())
-            setProperty(
-                if (account.imap_tls == TlsMode.implicit) "mail.imaps.ssl.enable" else "mail.imaps.starttls.enable",
-                "true",
-            )
+            setProperty("mail.store.protocol", proto)
+            setProperty("mail.$proto.host", account.imap_host)
+            setProperty("mail.$proto.port", account.imap_port.toString())
+            when (account.imap_tls) {
+                TlsMode.implicit -> setProperty("mail.imaps.ssl.enable", "true")
+                TlsMode.starttls -> setProperty("mail.imaps.starttls.enable", "true")
+                TlsMode.none -> Unit
+            }
         }
-        val store = Session.getInstance(props).getStore("imaps")
+        val store = Session.getInstance(props).getStore(proto)
         try {
             store.connect(account.imap_host, account.imap_port, account.username, password)
             val folder = store.getFolder(account.folder_for(FolderRole.sent))

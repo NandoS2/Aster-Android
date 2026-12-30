@@ -69,20 +69,32 @@ class ImapClient(
 ) {
     private var store: Store? = null
 
+    /** TLS modes use "imaps"; only the explicit [TlsMode.none] choice uses plain "imap". */
+    private fun protocol(): String =
+        if (account.imap_tls == TlsMode.none) "imap" else "imaps"
+
     private fun properties(): Properties = Properties().apply {
-        setProperty("mail.store.protocol", "imaps")
-        setProperty("mail.imaps.host", account.imap_host)
-        setProperty("mail.imaps.port", account.imap_port.toString())
-        setProperty("mail.imaps.connectiontimeout", "20000")
-        setProperty("mail.imaps.timeout", "30000")
+        val proto = protocol()
+        setProperty("mail.store.protocol", proto)
+        setProperty("mail.$proto.host", account.imap_host)
+        setProperty("mail.$proto.port", account.imap_port.toString())
+        setProperty("mail.$proto.connectiontimeout", "20000")
+        setProperty("mail.$proto.timeout", "30000")
         setProperty("mail.mime.address.strict", "false")
-        // Always validate the server certificate; never fall back to plaintext.
-        setProperty("mail.imaps.ssl.checkserveridentity", "true")
-        if (account.imap_tls == TlsMode.implicit) {
-            setProperty("mail.imaps.ssl.enable", "true")
-        } else {
-            setProperty("mail.imaps.starttls.enable", "true")
-            setProperty("mail.imaps.starttls.required", "true")
+        when (account.imap_tls) {
+            TlsMode.implicit -> {
+                setProperty("mail.imaps.ssl.enable", "true")
+                setProperty("mail.imaps.ssl.checkserveridentity", "true")
+            }
+            TlsMode.starttls -> {
+                setProperty("mail.imaps.starttls.enable", "true")
+                setProperty("mail.imaps.starttls.required", "true")
+                setProperty("mail.imaps.ssl.checkserveridentity", "true")
+            }
+            TlsMode.none -> {
+                // Explicit opt-in only (local/test servers). The setup UI marks
+                // this as not recommended.
+            }
         }
     }
 
@@ -90,7 +102,7 @@ class ImapClient(
         val props = properties()
         val session = Session.getInstance(props, null).apply { debug = this@ImapClient.debug }
         try {
-            val new_store = session.getStore("imaps")
+            val new_store = session.getStore(protocol())
             new_store.connect(account.imap_host, account.imap_port, account.username, password)
             store = new_store
         } catch (e: MessagingException) {
