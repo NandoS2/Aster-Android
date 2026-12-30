@@ -6070,6 +6070,8 @@ class MailRepository @Inject constructor(
 
     suspend fun decrypt_single_thread_message(item: ThreadMessageItem): ThreadMessageDecrypted =
         withContext(Dispatchers.IO) {
+            // Aster fork: IMAP messages are plaintext and read from the server.
+            org.astermail.android.fork.imap_open_message(context, item)?.let { return@withContext it }
             val owner = current_cache_owner()
             val readiness = capture_decrypt_readiness(session_key_store)
             val decrypted = decrypt_thread_message(item, readiness)
