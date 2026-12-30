@@ -4415,12 +4415,15 @@ class MailRepository @Inject constructor(
         stats
     }
 
-    suspend fun mark_read(item_id: String, is_read: Boolean, raw_item: MailItem? = null): Result<Unit> =
-        run_or_queue(
+    suspend fun mark_read(item_id: String, is_read: Boolean, raw_item: MailItem? = null): Result<Unit> {
+        // Aster fork: IMAP read state is the SEEN flag on the server.
+        org.astermail.android.fork.ImapActions(context).set_read(item_id, is_read)?.let { return it }
+        return run_or_queue(
             if (is_read) PendingActionKind.mark_read else PendingActionKind.mark_unread,
             PendingActionPayload(ids = listOf(item_id), value = PENDING_PATCH_MODE),
             Unit,
         ) { mark_read_now(item_id, is_read, raw_item) }
+    }
 
     private suspend fun mark_read_now(item_id: String, is_read: Boolean, raw_item: MailItem? = null): Result<Unit> = runCatching {
         val resolved = raw_item ?: resolve_action_item(item_id)
@@ -4462,12 +4465,15 @@ class MailRepository @Inject constructor(
         Unit
     }
 
-    suspend fun toggle_star(item_id: String, is_starred: Boolean, raw_item: MailItem? = null): Result<Unit> =
-        run_or_queue(
+    suspend fun toggle_star(item_id: String, is_starred: Boolean, raw_item: MailItem? = null): Result<Unit> {
+        // Aster fork: IMAP stars are the FLAGGED flag on the server.
+        org.astermail.android.fork.ImapActions(context).set_starred(item_id, is_starred)?.let { return it }
+        return run_or_queue(
             if (is_starred) PendingActionKind.star else PendingActionKind.unstar,
             PendingActionPayload(ids = listOf(item_id), value = PENDING_PATCH_MODE),
             Unit,
         ) { toggle_star_now(item_id, is_starred, raw_item) }
+    }
 
     private suspend fun toggle_star_now(item_id: String, is_starred: Boolean, raw_item: MailItem? = null): Result<Unit> = runCatching {
         val resolved = raw_item ?: resolve_action_item(item_id)
@@ -5011,11 +5017,22 @@ class MailRepository @Inject constructor(
         raw_items: List<MailItem?> = emptyList(),
         thread_tokens: List<String> = emptyList(),
         thread_covered_ids: Set<String> = emptySet(),
-    ): Result<Unit> = run_or_queue(
-        PendingActionKind.trash,
-        PendingActionPayload(ids = item_ids, threads = thread_tokens, covered = thread_covered_ids.toList()),
-        Unit,
-    ) { trash_now(item_ids, raw_items, thread_tokens, thread_covered_ids) }
+    ): Result<Unit> {
+        // Aster fork: IMAP trash is a server-side move to the Trash folder.
+        if (item_ids.isNotEmpty()) {
+            val actions = org.astermail.android.fork.ImapActions(context)
+            val first = actions.trash(item_ids.first())
+            if (first != null) {
+                for (id in item_ids.drop(1)) actions.trash(id)
+                return first
+            }
+        }
+        return run_or_queue(
+            PendingActionKind.trash,
+            PendingActionPayload(ids = item_ids, threads = thread_tokens, covered = thread_covered_ids.toList()),
+            Unit,
+        ) { trash_now(item_ids, raw_items, thread_tokens, thread_covered_ids) }
+    }
 
     private suspend fun trash_now(
         item_ids: List<String>,
