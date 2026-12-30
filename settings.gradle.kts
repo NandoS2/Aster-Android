@@ -81,6 +81,7 @@ rootProject.name = "Aster-Android"
 include(":app")
 include(":core-crypto")
 include(":core-api")
+include(":core-imap")
 include(":core-design")
 include(":core-storage")
 

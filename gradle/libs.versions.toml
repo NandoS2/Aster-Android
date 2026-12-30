@@ -33,6 +33,7 @@ unifiedpush-efcmd = "3.1.0"
 jsoup = "1.24.1"
 firebase-bom = "35.3.0"
 biometric = "1.4.0"
+jakartaMail = "1.6.8"
 credentials = "1.3.0"
 yubikit = "3.4.0"
 benchmark = "1.5.0"
@@ -71,6 +72,9 @@ ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version
 
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
+
+javax-mail = { group = "com.sun.mail", name = "android-mail", version.ref = "jakartaMail" }
+javax-activation = { group = "com.sun.mail", name = "android-activation", version.ref = "jakartaMail" }
 
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
