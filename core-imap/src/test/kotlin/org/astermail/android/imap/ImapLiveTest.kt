@@ -97,12 +97,21 @@ class ImapLiveTest {
             val header = client.fetch_headers(FolderRole.inbox, limit = 1).firstOrNull()
             assumeTrue("INBOX is empty; flags test skipped", header != null)
             val uid = header!!.uid
-            client.set_flags(FolderRole.inbox, uid, arrayOf(Flags.Flag.FLAGGED), emptyArray())
-            val flagged = client.fetch_headers(FolderRole.inbox, limit = 20).firstOrNull { it.uid == uid }
-            assertTrue("FLAGGED should be set", flagged?.flagged == true)
-            client.set_flags(FolderRole.inbox, uid, emptyArray(), arrayOf(Flags.Flag.FLAGGED))
-            val cleared = client.fetch_headers(FolderRole.inbox, limit = 20).firstOrNull { it.uid == uid }
-            assertTrue("FLAGGED should be cleared", cleared?.flagged == false)
+            // Snapshot the original flag and restore it, so the test never
+            // changes what the user sees in a real mailbox.
+            val was_flagged = header.flagged
+            try {
+                client.set_flags(FolderRole.inbox, uid, arrayOf(Flags.Flag.FLAGGED), emptyArray())
+                val flagged = client.fetch_headers(FolderRole.inbox, limit = 20).firstOrNull { it.uid == uid }
+                assertTrue("FLAGGED should be set", flagged?.flagged == true)
+                client.set_flags(FolderRole.inbox, uid, emptyArray(), arrayOf(Flags.Flag.FLAGGED))
+                val cleared = client.fetch_headers(FolderRole.inbox, limit = 20).firstOrNull { it.uid == uid }
+                assertTrue("FLAGGED should be cleared", cleared?.flagged == false)
+            } finally {
+                if (was_flagged) {
+                    client.set_flags(FolderRole.inbox, uid, arrayOf(Flags.Flag.FLAGGED), emptyArray())
+                }
+            }
         } finally {
             client.close()
         }
