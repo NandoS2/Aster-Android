@@ -3570,6 +3570,16 @@ class MailRepository @Inject constructor(
         backfill_envelopes: Boolean = false,
         include_envelope: Boolean? = null,
     ): Result<InboxPage> = runCatching {
+        // Aster fork: IMAP accounts bypass the Aster API entirely.
+        if (org.astermail.android.fork.ImapSession(context).is_signed_in()) {
+            return@runCatching org.astermail.android.fork.imap_inbox_page(
+                context = context,
+                limit = limit,
+                item_type = item_type,
+                label_token = label_token,
+                cursor = cursor,
+            ) ?: InboxPage(items = emptyList(), has_more = false, next_cursor = null, total = null)
+        }
         val is_received = item_type == "received"
         val is_plain_inbox = is_received && label_token == null && tag_token == null && routing_token == null
         val is_token_scope = label_token != null || tag_token != null || routing_token != null

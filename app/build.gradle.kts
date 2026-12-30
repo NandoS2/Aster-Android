@@ -184,6 +184,7 @@ dependencies {
     implementation(project(":core-api"))
     implementation(project(":core-design"))
     implementation(project(":core-storage"))
+    implementation(project(":core-imap"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

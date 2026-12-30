@@ -72,6 +72,7 @@ import org.astermail.android.design.components.AsterSecondaryButton
 fun WelcomeScreen(
     on_sign_in: () -> Unit,
     on_create_account: () -> Unit,
+    on_imap_sign_in: () -> Unit = {},
 ) {
     val colors = AsterMaterial.colors
     val reduce_motion = aster_reduce_motion()
@@ -152,6 +153,12 @@ fun WelcomeScreen(
                     AsterSecondaryButton(
                         label = stringResource(R.string.create_account),
                         onClick = on_create_account,
+                    )
+                }
+                stagger_item(visible, reduce_motion, delay_ms = 320) {
+                    AsterSecondaryButton(
+                        label = "Entrar com meu servidor (IMAP)",
+                        onClick = on_imap_sign_in,
                     )
                 }
             }

@@ -746,6 +746,7 @@ private object routes {
     const val welcome = "welcome"
     const val sign_in = "sign_in"
     const val sign_in_with_email = "sign_in?email={email}"
+    const val imap_sign_in = "imap_sign_in"
     const val register = "register"
 
     fun sign_in_for(email: String): String {
@@ -1318,6 +1319,25 @@ private fun AsterNavHost() {
             WelcomeScreen(
                 on_sign_in = { nav_controller.navigate(routes.sign_in) },
                 on_create_account = { nav_controller.navigate(routes.register) },
+                on_imap_sign_in = { nav_controller.navigate(routes.imap_sign_in) },
+            )
+        }
+        composable(routes.imap_sign_in) {
+            val imap_settings_vm = org.astermail.android.settings.shared_settings_view_model()
+            org.astermail.android.fork.ImapSetupScreen(
+                on_back = {
+                    if (!nav_controller.popBackStack()) {
+                        nav_controller.navigate(routes.welcome) { popUpTo(0) { inclusive = true } }
+                    }
+                },
+                on_signed_in = {
+                    imap_settings_vm.reset_for_account_switch()
+                    imap_settings_vm.load_preferences(force = true)
+                    imap_settings_vm.load_signature()
+                    nav_controller.navigate(routes.inbox) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
             )
         }
         composable(
